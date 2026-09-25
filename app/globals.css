@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: oklch(0.09 0 0);
+  --color-foreground: oklch(0.98 0 0);
+  --color-card: #0a0a0a;
+  --color-card-foreground: oklch(0.98 0 0);
+  --color-popover: #0a0a0a;
+  --color-popover-foreground: oklch(0.98 0 0);
+  --color-primary: oklch(0.98 0 0);
+  --color-primary-foreground: oklch(0.1 0 0);
+  --color-secondary: oklch(1 0 0 / 6%);
+  --color-secondary-foreground: oklch(0.98 0 0);
+  --color-muted: oklch(1 0 0 / 4%);
+  --color-muted-foreground: oklch(0.72 0 0);
+  --color-accent: #c8f06a;
+  --color-accent-foreground: oklch(0.15 0 0);
+  --color-destructive: oklch(0.63 0.2 25);
+  --color-border: oklch(1 0 0 / 10%);
+  --color-input: oklch(1 0 0 / 10%);
+  --color-ring: oklch(1 0 0 / 22%);
+  --radius-sm: 0.75rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+  --radius-3xl: 2.5rem;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+* {
+  border-color: var(--color-border);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.soft-radial {
+  background:
+    radial-gradient(
+      ellipse 90% 55% at 50% -18%,
+      color-mix(in oklab, var(--color-accent) 14%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 50% 40% at 90% 80%,
+      rgba(255, 255, 255, 0.035),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 40% 35% at 8% 70%,
+      rgba(200, 240, 106, 0.04),
+      transparent 50%
+    );
+}
+
+.noise-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.surface-glass {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(10, 10, 10, 0.92) 40%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.02) inset,
+    0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+.prose-apprendimy h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.prose-apprendimy h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.prose-apprendimy p,
+.prose-apprendimy li {
+  color: rgb(161 161 170);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.prose-apprendimy ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+
+.prose-apprendimy strong {
+  color: white;
+  font-weight: 700;
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.pulse-soft {
+  animation: pulse-soft 2.4s ease-in-out infinite;
+}
