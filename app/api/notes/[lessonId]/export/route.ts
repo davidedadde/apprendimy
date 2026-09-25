@@ -3,8 +3,6 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { enrollments, lessonNotes, lessons } from "@/lib/db/schema";
-import { buildDocx } from "@/lib/export/build-docx";
-import { buildPdf } from "@/lib/export/build-pdf";
 import {
   htmlToExportBlocks,
   htmlToPlain,
@@ -105,6 +103,7 @@ export async function POST(
 
     const blocks = htmlToExportBlocks(row.html);
     if (format === "docx") {
+      const { buildDocx } = await import("@/lib/export/build-docx");
       const buffer = await buildDocx({
         title: row.lessonTitle,
         author,
@@ -121,6 +120,7 @@ export async function POST(
       });
     }
 
+    const { buildPdf } = await import("@/lib/export/build-pdf");
     const buffer = await buildPdf({
       title: row.lessonTitle,
       author,

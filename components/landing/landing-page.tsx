@@ -1,17 +1,32 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { MotionConfig } from "framer-motion";
 import { LandingHero } from "./landing-hero";
 import { LandingLoop } from "./landing-loop";
-import {
-  LandingClose,
-  LandingExplore,
-  LandingFree,
-  LandingLessons,
-  LandingTutor,
-} from "./landing-scenes";
 import { LandingFooter, LandingNav } from "./landing-nav";
 import "./landing.css";
+
+const LandingLessons = dynamic(
+  () => import("./landing-scenes").then((m) => m.LandingLessons),
+  { ssr: true }
+);
+const LandingTutor = dynamic(
+  () => import("./landing-scenes").then((m) => m.LandingTutor),
+  { ssr: true }
+);
+const LandingExplore = dynamic(
+  () => import("./landing-scenes").then((m) => m.LandingExplore),
+  { ssr: true }
+);
+const LandingFree = dynamic(
+  () => import("./landing-scenes").then((m) => m.LandingFree),
+  { ssr: true }
+);
+const LandingClose = dynamic(
+  () => import("./landing-scenes").then((m) => m.LandingClose),
+  { ssr: true }
+);
 
 export function LandingPage() {
   return (

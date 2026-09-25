@@ -23,7 +23,8 @@ export const authConfig = {
         path.startsWith("/tutor") ||
         path.startsWith("/settings") ||
         path.startsWith("/dashboard") ||
-        path.startsWith("/explore");
+        path.startsWith("/explore") ||
+        path.startsWith("/dispensa");
 
       if (isProtected) return isLoggedIn;
       if (isLoggedIn && (path === "/login" || path === "/signup")) {

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { canAccessLesson } from "@/lib/course-access";
@@ -23,7 +23,7 @@ function parseCoverUrl(raw: string): string | null {
 }
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ lessonId: string }> }
 ) {
   const { lessonId } = await params;
@@ -32,13 +32,27 @@ export async function GET(
     return NextResponse.json({ error: "Non autenticato" }, { status: 401 });
   }
 
+  const includeTranscript =
+    new URL(req.url).searchParams.get("include") === "transcript" ||
+    new URL(req.url).searchParams.get("transcript") === "1";
+
   const allowed = await canAccessLesson(user.id, lessonId);
   if (!allowed) {
     return NextResponse.json({ error: "Non trovata" }, { status: 404 });
   }
 
   const [lesson] = await db
-    .select()
+    .select({
+      id: lessons.id,
+      title: lessons.title,
+      author: lessons.author,
+      coverUrl: lessons.coverUrl,
+      description: lessons.description,
+      youtubeId: lessons.youtubeId,
+      sourceUrl: lessons.sourceUrl,
+      enrollmentId: lessons.enrollmentId,
+      userId: lessons.userId,
+    })
     .from(lessons)
     .where(eq(lessons.id, lessonId))
     .limit(1);
@@ -47,17 +61,29 @@ export async function GET(
     return NextResponse.json({ error: "Non trovata" }, { status: 404 });
   }
 
-  const [artifact] = await db
-    .select({
-      transcript: lessonArtifacts.transcript,
-      summaryMd: lessonArtifacts.summaryMd,
-      status: lessonArtifacts.status,
-      error: lessonArtifacts.error,
-      progress: lessonArtifacts.progress,
-    })
-    .from(lessonArtifacts)
-    .where(eq(lessonArtifacts.lessonId, lessonId))
-    .limit(1);
+  const [artifact] = includeTranscript
+    ? await db
+        .select({
+          transcript: lessonArtifacts.transcript,
+          summaryMd: lessonArtifacts.summaryMd,
+          status: lessonArtifacts.status,
+          error: lessonArtifacts.error,
+          progress: lessonArtifacts.progress,
+        })
+        .from(lessonArtifacts)
+        .where(eq(lessonArtifacts.lessonId, lessonId))
+        .limit(1)
+    : await db
+        .select({
+          summaryMd: lessonArtifacts.summaryMd,
+          status: lessonArtifacts.status,
+          error: lessonArtifacts.error,
+          progress: lessonArtifacts.progress,
+          hasTranscript: sql<boolean>`(${lessonArtifacts.transcript} is not null and jsonb_typeof(${lessonArtifacts.transcript}) = 'array' and jsonb_array_length(${lessonArtifacts.transcript}) > 0)`,
+        })
+        .from(lessonArtifacts)
+        .where(eq(lessonArtifacts.lessonId, lessonId))
+        .limit(1);
 
   const [prog] = await db
     .select({
@@ -86,6 +112,17 @@ export async function GET(
     }
   }
 
+  const hasTranscript = includeTranscript
+    ? Boolean(
+        artifact &&
+          "transcript" in artifact &&
+          Array.isArray(artifact.transcript) &&
+          artifact.transcript.length > 0
+      )
+    : Boolean(
+        artifact && "hasTranscript" in artifact && artifact.hasTranscript
+      );
+
   return NextResponse.json({
     progress: prog
       ? {
@@ -107,7 +144,11 @@ export async function GET(
     },
     artifact: artifact
       ? {
-          transcript: artifact.transcript,
+          transcript:
+            includeTranscript && "transcript" in artifact
+              ? artifact.transcript
+              : null,
+          has_transcript: hasTranscript,
           summary_md: artifact.summaryMd,
           status: artifact.status,
           error: artifact.error,

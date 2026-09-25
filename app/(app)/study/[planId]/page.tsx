@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { asc, and, eq } from "drizzle-orm";
+import { asc, and, eq, inArray } from "drizzle-orm";
 import { ChevronLeft, CirclePlay, Globe, Lock } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { CloneCourseButton } from "@/components/clone-course-button";
@@ -59,7 +59,21 @@ export default async function StudyHubPage({
   if (!isOwner && !isShared) notFound();
 
   const lessonRows = await db
-    .select()
+    .select({
+      id: lessons.id,
+      title: lessons.title,
+      author: lessons.author,
+      coverUrl: lessons.coverUrl,
+      description: lessons.description,
+      youtubeId: lessons.youtubeId,
+      sourceUrl: lessons.sourceUrl,
+      durationSeconds: lessons.durationSeconds,
+      sortOrder: lessons.sortOrder,
+      chapterId: lessons.chapterId,
+      enrollmentId: lessons.enrollmentId,
+      userId: lessons.userId,
+      type: lessons.type,
+    })
     .from(lessons)
     .where(eq(lessons.enrollmentId, planId))
     .orderBy(asc(lessons.sortOrder));
@@ -74,14 +88,23 @@ export default async function StudyHubPage({
     .where(eq(courseChapters.enrollmentId, planId))
     .orderBy(asc(courseChapters.sortOrder), asc(courseChapters.createdAt));
 
-  const progressRows = await db
-    .select({
-      lessonId: progress.lessonId,
-      completed: progress.completed,
-      videoPercent: progress.videoPercent,
-    })
-    .from(progress)
-    .where(eq(progress.userId, user.id));
+  const lessonIds = lessonRows.map((l) => l.id);
+  const progressRows =
+    lessonIds.length === 0
+      ? []
+      : await db
+          .select({
+            lessonId: progress.lessonId,
+            completed: progress.completed,
+            videoPercent: progress.videoPercent,
+          })
+          .from(progress)
+          .where(
+            and(
+              eq(progress.userId, user.id),
+              inArray(progress.lessonId, lessonIds)
+            )
+          );
 
   const progressMap = new Map(progressRows.map((p) => [p.lessonId, p]));
 

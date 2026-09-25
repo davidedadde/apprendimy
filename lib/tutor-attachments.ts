@@ -1,5 +1,3 @@
-import { extractText } from "unpdf";
-
 export const TUTOR_ATTACH_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 export const TUTOR_ATTACH_MAX_CHARS = 60_000;
 export const TUTOR_ATTACH_MAX_PER_MESSAGE = 5;
@@ -42,6 +40,7 @@ export async function extractTutorAttachmentText(opts: {
 
   if (PDF_MIME.has(mime) || name.toLowerCase().endsWith(".pdf")) {
     try {
+      const { extractText } = await import("unpdf");
       const { text } = await extractText(new Uint8Array(opts.buffer), {
         mergePages: true,
       });

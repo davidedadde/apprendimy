@@ -26,9 +26,11 @@ type LessonPayload = {
     youtube_id: string | null;
     source_url: string | null;
     enrollment_id: string;
+    course_kind?: string | null;
   };
   artifact: {
     transcript: TranscriptCue[] | null;
+    has_transcript?: boolean;
     summary_md: string | null;
     status: string;
     error?: string | null;
@@ -40,9 +42,19 @@ type LessonPayload = {
   } | null;
 };
 
-export function WatchClient({ lessonId }: { lessonId: string }) {
-  const [data, setData] = useState<LessonPayload | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+export type { LessonPayload };
+
+export function WatchClient({
+  lessonId,
+  initialData = null,
+}: {
+  lessonId: string;
+  initialData?: LessonPayload | null;
+}) {
+  const [data, setData] = useState<LessonPayload | null>(initialData);
+  const [loadError, setLoadError] = useState<string | null>(
+    initialData === null ? null : null
+  );
   const postPending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [autoTried, setAutoTried] = useState(false);
@@ -51,6 +63,7 @@ export function WatchClient({ lessonId }: { lessonId: string }) {
   const [seconds, setSeconds] = useState(0);
   const [proNotes, setProNotes] = useState(false);
   const lastSentAt = useRef(0);
+  const transcriptLoaded = useRef(Boolean(initialData?.artifact?.transcript?.length));
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -65,14 +78,72 @@ export function WatchClient({ lessonId }: { lessonId: string }) {
       const r = await fetch(`/api/lessons/${lessonId}`);
       const json = await r.json();
       if (!r.ok || !json.lesson) throw new Error(json.error || "Non riesco a caricare questa lezione.");
-      setData(json); setLoadError(null);
+      setData((prev) => ({
+        ...json,
+        artifact: json.artifact
+          ? {
+              ...json.artifact,
+              // Keep an already-loaded transcript if the light payload omits it
+              transcript:
+                json.artifact.transcript ?? prev?.artifact?.transcript ?? null,
+            }
+          : null,
+      }));
+      setLoadError(null);
       return json as LessonPayload;
-    } catch (e) { setLoadError(e instanceof Error ? e.message : "Controlla la connessione e riprova."); return null; }
+    } catch (e) {
+      setLoadError(
+        e instanceof Error ? e.message : "Controlla la connessione e riprova."
+      );
+      return null;
+    }
   }, [lessonId]);
 
   useEffect(() => {
+    if (initialData) return;
     void load();
-  }, [load]);
+  }, [initialData, load]);
+
+  useEffect(() => {
+    if (tab !== "transcript") return;
+    if (transcriptLoaded.current) return;
+    if (!data?.artifact?.has_transcript && !data?.artifact?.status) return;
+    if (data.artifact?.transcript?.length) {
+      transcriptLoaded.current = true;
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const r = await fetch(`/api/lessons/${lessonId}?include=transcript`);
+        const json = await r.json();
+        if (!r.ok || cancelled) return;
+        transcriptLoaded.current = true;
+        setData((d) =>
+          d
+            ? {
+                ...d,
+                artifact: d.artifact
+                  ? {
+                      ...d.artifact,
+                      transcript: json.artifact?.transcript ?? null,
+                      has_transcript: Boolean(
+                        json.artifact?.has_transcript ??
+                          json.artifact?.transcript?.length
+                      ),
+                    }
+                  : null,
+              }
+            : d
+        );
+      } catch {
+        /* ignore — UI shows empty transcript */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, lessonId, data?.artifact?.has_transcript, data?.artifact?.status, data?.artifact?.transcript?.length]);
 
   const ensureArtifacts = useCallback(async () => {
     if (postPending.current) return;
@@ -94,6 +165,9 @@ export function WatchClient({ lessonId }: { lessonId: string }) {
                 ...d,
                 artifact: {
                   transcript: json.transcript ?? d.artifact?.transcript ?? null,
+                  has_transcript: Boolean(
+                    json.transcript?.length || d.artifact?.has_transcript
+                  ),
                   summary_md: json.summary_md ?? d.artifact?.summary_md ?? null,
                   status: "processing",
                   error: null,
@@ -110,6 +184,7 @@ export function WatchClient({ lessonId }: { lessonId: string }) {
               ...d,
               artifact: {
                 transcript: json.transcript,
+                has_transcript: Boolean(json.transcript?.length),
                 summary_md: json.summary_md,
                 status: "ready",
                 error: null,

@@ -12,13 +12,19 @@ const CATALOG_EMAIL = "catalogo@apprendimy.internal";
 const META_KEY = "exploreCatalogVersion";
 
 let seeding: Promise<void> | null = null;
+let readyVersion: number | null = null;
 
 /** Idempotent: seeds curated public courses once per catalog version. */
 export async function ensureExploreCatalogSeeded() {
+  if (readyVersion === EXPLORE_CATALOG_VERSION) return;
   if (!seeding) {
-    seeding = seedExploreCatalog().finally(() => {
-      seeding = null;
-    });
+    seeding = seedExploreCatalog()
+      .then(() => {
+        readyVersion = EXPLORE_CATALOG_VERSION;
+      })
+      .finally(() => {
+        seeding = null;
+      });
   }
   await seeding;
 }

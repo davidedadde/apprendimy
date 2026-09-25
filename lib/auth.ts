@@ -1,3 +1,4 @@
+import { cache } from "react";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
@@ -67,7 +68,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
 });
 
-export async function requireUser(): Promise<AppUser | null> {
+/** Deduped per React request — layout + page share one session/DB round-trip. */
+export const requireUser = cache(async (): Promise<AppUser | null> => {
   const session = await auth();
   if (!session?.user?.id) return null;
 
@@ -89,7 +91,7 @@ export async function requireUser(): Promise<AppUser | null> {
     email: row.email,
     name: row.name,
   };
-}
+});
 
 /** Separate cookie session — not the studio user account. */
 export async function requireSuperAdmin() {

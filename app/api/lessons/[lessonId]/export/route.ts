@@ -4,9 +4,6 @@ import { requireUser } from "@/lib/auth";
 import { canAccessLesson } from "@/lib/course-access";
 import { db } from "@/lib/db";
 import { lessonArtifacts, lessons } from "@/lib/db/schema";
-import { buildDocx } from "@/lib/export/build-docx";
-import { buildPdf } from "@/lib/export/build-pdf";
-import { buildPptx } from "@/lib/export/build-pptx";
 import {
   parseMarkdownBlocks,
   planEssentialImages,
@@ -113,6 +110,7 @@ export async function POST(
     let ext: string;
 
     if (format === "docx") {
+      const { buildDocx } = await import("@/lib/export/build-docx");
       buffer = await buildDocx({
         title: lesson.title,
         author: lesson.author,
@@ -122,6 +120,7 @@ export async function POST(
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
       ext = "docx";
     } else if (format === "pptx") {
+      const { buildPptx } = await import("@/lib/export/build-pptx");
       buffer = await buildPptx({
         title: lesson.title,
         author: lesson.author,
@@ -131,6 +130,7 @@ export async function POST(
         "application/vnd.openxmlformats-officedocument.presentationml.presentation";
       ext = "pptx";
     } else {
+      const { buildPdf } = await import("@/lib/export/build-pdf");
       buffer = await buildPdf({
         title: lesson.title,
         author: lesson.author,

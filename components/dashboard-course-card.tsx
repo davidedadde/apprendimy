@@ -35,6 +35,7 @@ export function DashboardCourseCard({
               src={coverUrl}
               alt=""
               loading="lazy"
+              decoding="async"
               onError={() => setImageFailed(true)}
               className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
             />

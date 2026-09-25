@@ -10,11 +10,10 @@ export async function GET(req: Request) {
   try {
     const user = await requireUser();
 
-    try {
-      await ensureExploreCatalogSeeded();
-    } catch (e) {
-      console.warn("[explore] catalog seed:", e);
-    }
+    // Don't block the catalog response on seeding — warm in background.
+    void ensureExploreCatalogSeeded().catch((e) =>
+      console.warn("[explore] catalog seed:", e)
+    );
 
     const { searchParams } = new URL(req.url);
     const q = String(searchParams.get("q") || "").trim();
@@ -96,7 +95,16 @@ export async function GET(req: Request) {
       courses = courses.filter((c) => c.voted);
     }
 
-    return NextResponse.json({ courses });
+    return NextResponse.json(
+      { courses },
+      {
+        headers: {
+          "Cache-Control": user
+            ? "private, max-age=30"
+            : "public, s-maxage=60, stale-while-revalidate=300",
+        },
+      }
+    );
   } catch (error) {
     console.error("[api/explore] error:", error);
     return NextResponse.json({ courses: [], error: "Impossibile caricare i percorsi" }, { status: 200 });

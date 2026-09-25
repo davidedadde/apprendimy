@@ -5,15 +5,26 @@ import { authConfig } from "@/lib/auth.config";
 const { auth } = NextAuth(authConfig);
 
 export default auth((req) => {
-  // Ignore noisy browser probes
   if (req.nextUrl.pathname === "/sw.js") {
     return new NextResponse(null, { status: 204 });
   }
   return NextResponse.next();
 });
 
+/** Page routes that need session / authorized() — APIs auth in-handler. */
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/dashboard/:path*",
+    "/onboarding/:path*",
+    "/plans/:path*",
+    "/study/:path*",
+    "/watch/:path*",
+    "/practice/:path*",
+    "/tutor/:path*",
+    "/settings/:path*",
+    "/explore/:path*",
+    "/dispensa/:path*",
+    "/login",
+    "/signup",
   ],
 };
