@@ -1,8 +1,12 @@
+import { appBaseUrl } from "@/lib/utils";
+
 /** Public site / legal constants for Apprendimy. */
 export const LEGAL = {
   brand: "Apprendimy",
   projectOf: "Dadde",
-  productUrl: process.env.NEXT_PUBLIC_APP_URL || "https://apprendimy.com",
+  productUrl: process.env.NEXT_PUBLIC_APP_URL
+    ? appBaseUrl()
+    : "https://apprendimy.com",
   supportEmail: "ciao@apprendimy.com",
   privacyEmail: "privacy@apprendimy.com",
   legalEmail: "legal@apprendimy.com",

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
 import { Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/components/auth-provider";
+import { appBaseUrl } from "@/lib/utils";
 import "./globals.css";
 import "@/components/ui/app-ui.css";
 
@@ -18,12 +19,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL ||
-      (process.env.VERCEL_URL
-        ? "https://" + process.env.VERCEL_URL
-        : "http://localhost:3000")
-  ),
+  metadataBase: new URL(appBaseUrl()),
   title: {
     default: "Apprendimy — Lo studio che si costruisce intorno a te",
     template: "%s · Apprendimy",
