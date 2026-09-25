@@ -22,12 +22,12 @@ export function AuthShell({
   footer: ReactNode;
 }) {
   return (
-    <div className="auth-shell">
+    <div className="auth-shell" data-auth-mode={mode}>
       <a className="auth-skip" href="#auth-form">
         Vai al form
       </a>
 
-      <section className="auth-form-pane">
+      <main className="auth-form-pane">
         <div className="auth-form-inner">
           <div className="auth-form-top">
             <BrandMark size="sm" />
@@ -36,7 +36,7 @@ export function AuthShell({
             </Link>
           </div>
 
-          <header className="auth-form-header" id="auth-form">
+          <header className="auth-form-header" id="auth-form" tabIndex={-1}>
             <p className="auth-eyebrow">{eyebrow}</p>
             <h1>{title}</h1>
             <p className="auth-subtitle">{subtitle}</p>
@@ -52,7 +52,7 @@ export function AuthShell({
             <Link href="/legal/privacy">Informativa privacy</Link>.
           </p>
         </div>
-      </section>
+      </main>
 
       <AuthPreview mode={mode} />
     </div>

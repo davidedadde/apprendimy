@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Loader2 } from "lucide-react";
+import { PasswordField } from "@/components/auth/password-field";
 import { AuthShell } from "@/components/auth/auth-shell";
 
 export default function LoginClient() {
@@ -18,6 +19,7 @@ export default function LoginClient() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError(null);
 
@@ -54,7 +56,7 @@ export default function LoginClient() {
         </>
       }
     >
-      <form onSubmit={onSubmit} className="auth-fields">
+      <form onSubmit={onSubmit} className="auth-fields" aria-busy={loading}>
         <div className="auth-field">
           <label htmlFor="login-email">Email</label>
           <input
@@ -65,11 +67,13 @@ export default function LoginClient() {
             onChange={(e) => setEmail(e.target.value)}
             required
             autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
           />
         </div>
         <div className="auth-field">
           <label htmlFor="login-password">Password</label>
-          <input
+          <PasswordField
             id="login-password"
             type="password"
             placeholder="La tua password"
@@ -79,10 +83,10 @@ export default function LoginClient() {
             autoComplete="current-password"
           />
         </div>
-        {error ? <p className="auth-error">{error}</p> : null}
+        {error ? <p className="auth-error" role="alert">{error}</p> : null}
         <button type="submit" className="auth-submit" disabled={loading}>
           {loading ? "Accesso…" : "Continua"}
-          {!loading ? <ArrowUpRight size={16} /> : null}
+          {loading ? <Loader2 size={17} className="auth-spinner" aria-hidden="true" /> : <ArrowUpRight size={17} aria-hidden="true" />}
         </button>
       </form>
     </AuthShell>

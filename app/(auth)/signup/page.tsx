@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Loader2 } from "lucide-react";
+import { PasswordField } from "@/components/auth/password-field";
 import { AuthShell } from "@/components/auth/auth-shell";
 
 export default function SignupPage() {
@@ -17,6 +18,7 @@ export default function SignupPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError(null);
 
@@ -52,14 +54,14 @@ export default function SignupPage() {
       mode="signup"
       eyebrow="Crea account"
       title="Inizia gratis."
-      subtitle="Un account. Percorsi, video, appunti e tutor AI — senza abbonamento sul nucleo."
+      subtitle="Dai spazio alla tua curiosità. Crea il tuo account e inizia a imparare, gratuitamente."
       footer={
         <>
           Hai già un account? <Link href="/login">Accedi</Link>
         </>
       }
     >
-      <form onSubmit={onSubmit} className="auth-fields">
+      <form onSubmit={onSubmit} className="auth-fields" aria-busy={loading}>
         <div className="auth-field">
           <label htmlFor="signup-name">Nome</label>
           <input
@@ -81,11 +83,13 @@ export default function SignupPage() {
             onChange={(e) => setEmail(e.target.value)}
             required
             autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
           />
         </div>
         <div className="auth-field">
           <label htmlFor="signup-password">Password</label>
-          <input
+          <PasswordField
             id="signup-password"
             type="password"
             placeholder="Minimo 6 caratteri"
@@ -94,12 +98,14 @@ export default function SignupPage() {
             required
             minLength={6}
             autoComplete="new-password"
+            aria-describedby="password-hint"
           />
         </div>
-        {error ? <p className="auth-error">{error}</p> : null}
+        <p id="password-hint" className="auth-field-hint">Usa almeno 6 caratteri. Scegli una password unica.</p>
+        {error ? <p className="auth-error" role="alert">{error}</p> : null}
         <button type="submit" className="auth-submit" disabled={loading}>
           {loading ? "Creazione…" : "Crea account"}
-          {!loading ? <ArrowUpRight size={16} /> : null}
+          {loading ? <Loader2 size={17} className="auth-spinner" aria-hidden="true" /> : <ArrowUpRight size={17} aria-hidden="true" />}
         </button>
       </form>
     </AuthShell>
