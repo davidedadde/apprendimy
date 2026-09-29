@@ -7,13 +7,16 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   Bold,
   Braces,
+  ExternalLink,
   Highlighter,
   Italic,
   List,
   ListOrdered,
+  Loader2,
   Pencil,
   Quote,
   Strikethrough,
@@ -119,7 +122,9 @@ export function StudyNotesEditor({
   onClose: () => void;
 }) {
   const editorRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const [ready, setReady] = useState(false);
+  const [openingDocs, setOpeningDocs] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">(
     "idle"
   );
@@ -307,6 +312,25 @@ export function StudyNotesEditor({
     setCodeOpen(false);
   }
 
+  async function openInDocs() {
+    if (openingDocs) return;
+    setOpeningDocs(true);
+    try {
+      persist();
+      const res = await fetch(`/api/docs/from-lesson/${lessonId}`, {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.docId) {
+        throw new Error(json.error || "Impossibile aprire in Docs");
+      }
+      router.push(`/docs/${json.docId}`);
+    } catch (e) {
+      console.error(e);
+      setOpeningDocs(false);
+    }
+  }
+
   return (
     <aside className="study-notes" aria-label="Appunti della lezione">
       <header className="study-notes-top">
@@ -317,17 +341,33 @@ export function StudyNotesEditor({
           </p>
           <h2 className="truncate">{lessonTitle}</h2>
         </div>
-        <button
-          type="button"
-          className="study-notes-close"
-          aria-label="Chiudi note"
-          onClick={() => {
-            persist();
-            onClose();
-          }}
-        >
-          <X size={16} />
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            className="study-notes-close"
+            aria-label="Apri in Docs"
+            title="Apri in Docs"
+            disabled={openingDocs}
+            onClick={() => void openInDocs()}
+          >
+            {openingDocs ? (
+              <Loader2 size={16} className="auth-spinner" />
+            ) : (
+              <ExternalLink size={16} />
+            )}
+          </button>
+          <button
+            type="button"
+            className="study-notes-close"
+            aria-label="Chiudi note"
+            onClick={() => {
+              persist();
+              onClose();
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
       </header>
 
       <div className="study-notes-toolbar" role="toolbar" aria-label="Formattazione">
@@ -499,6 +539,15 @@ export function StudyNotesEditor({
               ? "Salvato nell’archivio"
               : "Sync automatico"}
         {" · "}video {fmt(currentSeconds)}
+        {" · "}
+        <button
+          type="button"
+          className="underline underline-offset-2 hover:text-white"
+          onClick={() => void openInDocs()}
+          disabled={openingDocs}
+        >
+          Apri in Docs
+        </button>
       </footer>
     </aside>
   );

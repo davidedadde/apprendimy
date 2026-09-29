@@ -13,6 +13,8 @@ export type StructuredIntakeBody = {
   hoursPerWeek: number;
   media: "video" | "testo" | "mix";
   goal?: string;
+  /** Preferred teacher name / YouTube channel (optional). */
+  teacherPreference?: string;
 };
 
 function langLabel(lang: StudyLanguage) {
@@ -28,6 +30,7 @@ function buildStructuredIntake(body: StructuredIntakeBody): {
 } {
   const topic = body.topic.trim().slice(0, 200);
   const goal = (body.goal || "studio autonomo").trim().slice(0, 160);
+  const teacher = (body.teacherPreference || "").trim().slice(0, 120);
   const lang: StudyLanguage = body.language === "en" ? "en" : "it";
   const summary = `READY_FOR_PLANS
 argomento: ${topic}
@@ -37,7 +40,9 @@ contenuti_in: ${langLabel(lang)}
 obiettivo: ${goal}
 ore/settimana: ${body.hoursPerWeek}
 preferenza media: ${body.media}
+${teacher ? `preferenza_insegnante: ${teacher}` : "preferenza_insegnante: nessuna (scegli i migliori per l'argomento)"}
 VINCOLO: tutti i video e i materiali devono essere in ${langLabel(lang)}.
+${teacher ? `VINCOLO INSEGNANTE: preferisci video/playlist di “${teacher}” (nome, cognome o canale YouTube) quando disponibili e pertinenti.` : ""}
 Preparo tre piani gratuiti in ${langLabel(lang)}.`;
 
   const intake: IntakeMessage[] = [
@@ -59,6 +64,17 @@ Preparo tre piani gratuiti in ${langLabel(lang)}.`;
     {
       role: "user",
       content: `${body.hoursPerWeek} ore/settimana, preferenza ${body.media}`,
+    },
+    {
+      role: "assistant",
+      content:
+        "Hai preferenze sull’insegnante (nome e cognome o canale YouTube)? Opzionale.",
+    },
+    {
+      role: "user",
+      content: teacher
+        ? `Preferisco: ${teacher}`
+        : "Nessuna preferenza sull’insegnante",
     },
     { role: "assistant", content: summary },
   ];

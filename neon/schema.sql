@@ -162,3 +162,36 @@ create table if not exists tutor_messages (
 create index if not exists idx_study_sessions_user on study_sessions(user_id);
 create index if not exists idx_plan_candidates_session on plan_candidates(session_id);
 create index if not exists idx_lessons_enrollment on lessons(enrollment_id);
+
+-- Apprendimy Docs workspace
+create table if not exists study_doc_folders (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users(id) on delete cascade,
+  name text not null,
+  parent_id uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists study_docs (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references users(id) on delete cascade,
+  folder_id uuid references study_doc_folders(id) on delete set null,
+  title text not null default 'Documento senza titolo',
+  content jsonb not null default '{"type":"doc","content":[{"type":"paragraph"}]}'::jsonb,
+  yjs_state text,
+  plain_preview text,
+  source_lesson_id uuid references lessons(id) on delete set null,
+  source_enrollment_id uuid references enrollments(id) on delete set null,
+  share_slug text unique,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists study_doc_shares (
+  id uuid primary key default gen_random_uuid(),
+  doc_id uuid not null references study_docs(id) on delete cascade,
+  shared_with_user_id uuid not null references users(id) on delete cascade,
+  role text not null default 'edit',
+  created_at timestamptz not null default now()
+);

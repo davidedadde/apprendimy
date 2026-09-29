@@ -9,6 +9,7 @@ import {
   BookOpen,
   Compass,
   FileStack,
+  FileText,
   MessageSquare,
   Plus,
   Search,
@@ -88,8 +89,10 @@ export function AppShell({
   const tutor = pathname.startsWith("/tutor");
   const explore = pathname.startsWith("/explore");
   const dispensa = pathname.startsWith("/dispensa");
+  const docs = pathname.startsWith("/docs");
+  const docEditor = /^\/docs\/[^/]+\/?$/.test(pathname);
   const settings = pathname.startsWith("/settings");
-  const studio = !tutor && !explore && !dispensa && !settings;
+  const studio = !tutor && !explore && !dispensa && !docs && !settings;
 
   return (
     <div className="app-workspace">
@@ -102,6 +105,9 @@ export function AppShell({
           <nav className="app-primary-nav" aria-label="Navigazione principale">
             <Link href="/dashboard" aria-current={studio ? "page" : undefined}>
               Studio
+            </Link>
+            <Link href="/docs" aria-current={docs ? "page" : undefined}>
+              Docs
             </Link>
             <Link href="/dispensa" aria-current={dispensa ? "page" : undefined}>
               Dispensa
@@ -133,7 +139,7 @@ export function AppShell({
           </div>
         </div>
       </header>
-      <main id="main-content" className={tutor ? "app-content-tutor" : "app-content"}>
+      <main id="main-content" className={tutor ? "app-content-tutor" : docEditor ? "app-content-doc-editor" : "app-content"}>
         {children}
       </main>
       {!tutor && (
@@ -142,9 +148,9 @@ export function AppShell({
             <BookOpen size={19} />
             Studio
           </Link>
-          <Link href="/dispensa" aria-current={dispensa ? "page" : undefined}>
-            <FileStack size={19} />
-            Dispensa
+          <Link href="/docs" aria-current={docs ? "page" : undefined}>
+            <FileText size={19} />
+            Docs
           </Link>
           <Link href="/explore" aria-current={explore ? "page" : undefined}>
             <Compass size={19} />
@@ -230,6 +236,13 @@ function Spotlight({
         detail: "PDF, schede e manuali",
         icon: FileStack,
         run: () => onNavigate("/dispensa"),
+      },
+      {
+        id: "docs",
+        label: "Apri Docs",
+        detail: "Il tuo workspace di scrittura",
+        icon: FileText,
+        run: () => onNavigate("/docs"),
       },
       {
         id: "explore",

@@ -21,11 +21,14 @@ type Step =
   | "language"
   | "hours"
   | "media"
+  | "teacher"
   | "generating";
 
 type Level = "principiante" | "intermedio" | "avanzato";
 type Language = "it" | "en";
 type Media = "video" | "testo" | "mix";
+
+const AI_STEPS: Step[] = ["topic", "level", "language", "hours", "media", "teacher"];
 
 const LEVELS: { id: Level; label: string; hint: string }[] = [
   { id: "principiante", label: "Principiante", hint: "Parto da zero o quasi" },
@@ -75,12 +78,14 @@ export function PathWizard({
   const [language, setLanguage] = useState<Language | null>(null);
   const [hours, setHours] = useState<number | null>(null);
   const [media, setMedia] = useState<Media | null>(null);
+  const [teacherPreference, setTeacherPreference] = useState("");
   const [customTitle, setCustomTitle] = useState("");
   const [visibility, setVisibility] = useState<"private" | "public">("private");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const topicRef = useRef<HTMLTextAreaElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const teacherRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<"ai" | "custom" | null>(
     startAt === "topic" ? "ai" : null
   );
@@ -94,6 +99,7 @@ export function PathWizard({
     setLanguage(null);
     setHours(null);
     setMedia(null);
+    setTeacherPreference("");
     setCustomTitle("");
     setVisibility("private");
     setBusy(false);
@@ -104,6 +110,7 @@ export function PathWizard({
     if (!open) return;
     const timer = setTimeout(() => {
       if (step === "topic") topicRef.current?.focus();
+      if (step === "teacher") teacherRef.current?.focus();
       if (step === "pick" && mode === "custom") titleRef.current?.focus();
     }, 100);
     return () => clearTimeout(timer);
@@ -128,6 +135,7 @@ export function PathWizard({
           language,
           hoursPerWeek: hours,
           media,
+          teacherPreference: teacherPreference.trim() || undefined,
         }),
       });
       const intakeData = await intakeRes.json();
@@ -150,11 +158,11 @@ export function PathWizard({
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Errore");
-      setStep("media");
+      setStep("teacher");
     } finally {
       setBusy(false);
     }
-  }, [topic, level, language, hours, media, close, router]);
+  }, [topic, level, language, hours, media, teacherPreference, close, router]);
 
   const startCustom = useCallback(async () => {
     const title = customTitle.trim();
@@ -192,7 +200,9 @@ export function PathWizard({
               ? "Quanto tempo a settimana?"
               : step === "media"
                 ? "Come preferisci studiare?"
-                : "Sto preparando i piani…";
+                : step === "teacher"
+                  ? "Hai preferenze sull’insegnante?"
+                  : "Sto preparando i piani…";
 
   const subtitle =
     step === "pick"
@@ -207,7 +217,9 @@ export function PathWizard({
               ? "Digita quante ore a settimana (1–24)."
               : step === "media"
                 ? "Video, testo, o un mix di entrambi."
-                : "Cerco risorse gratuite nella lingua scelta.";
+                : step === "teacher"
+                  ? "Nome e cognome, canale YouTube o lascia vuoto: scegliamo noi tra i migliori."
+                  : "Cerco risorse gratuite nella lingua scelta.";
 
   const body = (
     <div
@@ -232,11 +244,9 @@ export function PathWizard({
 
       {/* Progress dots for AI steps */}
       {mode === "ai" && step !== "pick" && step !== "generating" && (
-        <div className="mt-5 flex gap-1.5" role="progressbar" aria-label="Creazione percorso" aria-valuemin={1} aria-valuemax={5} aria-valuenow={["topic", "level", "language", "hours", "media"].indexOf(step) + 1}>
-          {(["topic", "level", "language", "hours", "media"] as Step[]).map(
-            (s, i) => {
-              const order = ["topic", "level", "language", "hours", "media"];
-              const current = order.indexOf(step);
+        <div className="mt-5 flex gap-1.5" role="progressbar" aria-label="Creazione percorso" aria-valuemin={1} aria-valuemax={AI_STEPS.length} aria-valuenow={AI_STEPS.indexOf(step) + 1}>
+          {AI_STEPS.map((s, i) => {
+              const current = AI_STEPS.indexOf(step);
               return (
                 <span
                   key={s}
@@ -256,6 +266,7 @@ export function PathWizard({
           key={step + (mode || "")}
           onAnimationComplete={() => {
             if (step === "topic") topicRef.current?.focus({ preventScroll: true });
+            if (step === "teacher") teacherRef.current?.focus({ preventScroll: true });
             if (step === "pick" && mode === "custom") titleRef.current?.focus({ preventScroll: true });
           }}
           initial={{ opacity: 0, y: 8 }}
@@ -441,18 +452,64 @@ export function PathWizard({
                 value={media}
                 onPick={(id) => {
                   setMedia(id);
+                  setStep("teacher");
                 }}
               />
+            </div>
+          )}
+
+          {step === "teacher" && (
+            <div>
+              <Back onClick={() => setStep("media")} />
+              <label className="mt-3 block text-[10px] font-black uppercase tracking-[0.14em] text-zinc-500">
+                Insegnante o canale (opzionale)
+              </label>
+              <input
+                ref={teacherRef}
+                aria-label="Preferenza insegnante o canale YouTube"
+                value={teacherPreference}
+                onChange={(e) => setTeacherPreference(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void generate();
+                  }
+                }}
+                placeholder="Es. Mario Rossi, freeCodeCamp, Traversy Media…"
+                maxLength={120}
+                className="mt-2 flex h-12 w-full rounded-2xl border border-white/5 bg-white/[0.02] px-4 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-white/20"
+              />
+              <p className="mt-3 text-xs leading-relaxed text-zinc-500">
+                Se lo conosci, lo cerchiamo per primo. Altrimenti saltiamo e
+                proponiamo i canali più adatti all’argomento.
+              </p>
               {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
-              <div className="wizard-recap"><span>{topic}</span><small>{LEVELS.find(l => l.id === level)?.label} · {LANGUAGES.find(l => l.id === language)?.label} · {hours} ore a settimana</small></div>
-              <div className="mt-5 flex justify-end">
+              <div className="wizard-recap">
+                <span>{topic}</span>
+                <small>
+                  {LEVELS.find((l) => l.id === level)?.label} ·{" "}
+                  {LANGUAGES.find((l) => l.id === language)?.label} · {hours} ore
+                  a settimana
+                  {MEDIA.find((m) => m.id === media)
+                    ? ` · ${MEDIA.find((m) => m.id === media)?.label}`
+                    : ""}
+                  {teacherPreference.trim()
+                    ? ` · Preferenza: ${teacherPreference.trim()}`
+                    : ""}
+                </small>
+              </div>
+              <div className="mt-5 flex flex-wrap justify-end gap-2">
                 <Button
-                  disabled={!media || busy}
+                  variant="ghost"
+                  disabled={busy}
                   onClick={() => {
-                    if (!media) return;
+                    setTeacherPreference("");
                     void generate();
                   }}
                 >
+                  Salta
+                </Button>
+                <Button disabled={busy} onClick={() => void generate()}>
                   Genera i piani
                 </Button>
               </div>

@@ -72,7 +72,42 @@ const TRUSTED_DOCS =
 const ITALIAN_SIGNAL =
   /[àèéìòù]|\bin italiano\b|\bitaliano\b|\blezione\b|\bcorso\b|\bspiegazione\b|\bguida\b|\bprincipianti\b|\bdal zero\b/;
 const STRONG_ENGLISH =
-  /\b(how to|full course|crash course|for beginners|learn .+ in|complete course)\b/i;
+  /\b(how to|full course|crash course|for beginners|learn .+ in|complete course|tutorial|explained|walkthrough|step by step|getting started)\b/i;
+
+const JUNK_VIDEO =
+  /^(private video|deleted video)$|#shorts\b|\bshorts\b|\blive\b|\bstream\b|\bpodcast\b|\breaction\b|\bmashup\b|\boutro\b|\bend screen\b/i;
+
+/** Common topic aliases so "js" matches "javascript", etc. */
+const TOPIC_ALIASES: Record<string, string[]> = {
+  javascript: ["js", "ecmascript", "nodejs", "node"],
+  typescript: ["ts"],
+  python: ["py", "django", "flask", "fastapi"],
+  react: ["reactjs", "react.js", "nextjs", "next.js"],
+  java: ["jvm", "spring"],
+  csharp: ["c#", "dotnet", ".net"],
+  cpp: ["c++", "cplusplus"],
+  sql: ["mysql", "postgres", "postgresql", "sqlite"],
+  html: ["css", "frontend"],
+  css: ["html", "tailwind"],
+  linux: ["ubuntu", "bash", "shell"],
+  piano: ["pianoforte", "tastiera"],
+  chitarra: ["guitar"],
+  matematica: ["math", "calculus", "algebra"],
+  fisica: ["physics"],
+  inglese: ["english"],
+  spagnolo: ["spanish", "español"],
+};
+
+/** If topic is A, titles that strongly push B should be rejected. */
+const TOPIC_CONFLICTS: Record<string, string[]> = {
+  python: ["javascript", "java script", "typescript", "react", "nodejs", "c++", "csharp"],
+  javascript: ["python", "django", "flask", "java spring", "kotlin"],
+  java: ["javascript", "python", "typescript"],
+  react: ["angular", "vue ", "svelte", "flutter"],
+  piano: ["chitarra", "guitar", "batteria", "violin"],
+  chitarra: ["piano", "pianoforte", "batteria"],
+  sql: ["nosql mongodb only", "graphql only"],
+};
 
 const STOPWORDS = new Set([
   "voglio",
@@ -228,26 +263,71 @@ function inferLanguageFromText(
   return "unknown";
 }
 
-/** 0..1 — fraction of topic tokens present in title/snippet. */
+/** 0..1 — topic token coverage with aliases + word-ish matching. */
 export function topicRelevanceScore(
   title: string,
   snippet: string,
   tokens: string[]
 ): number {
   if (!tokens.length) return 0.5;
-  const blob = `${title} ${snippet}`.toLowerCase();
+  const blob = ` ${title} ${snippet} `.toLowerCase();
   let hits = 0;
   for (const tok of tokens) {
-    if (blob.includes(tok.toLowerCase())) hits += 1;
+    const t = tok.toLowerCase();
+    if (tokenInBlob(blob, t)) {
+      hits += 1;
+      continue;
+    }
+    const aliases = TOPIC_ALIASES[t] || [];
+    if (aliases.some((a) => tokenInBlob(blob, a))) hits += 1;
   }
   return hits / tokens.length;
+}
+
+function tokenInBlob(blob: string, token: string): boolean {
+  if (!token) return false;
+  if (token.length <= 2) {
+    // short tokens (js, c#, py): require non-letter boundaries
+    const re = new RegExp(
+      `(^|[^\\p{L}\\p{N}])${escapeRegExp(token)}([^\\p{L}\\p{N}]|$)`,
+      "iu"
+    );
+    return re.test(blob);
+  }
+  return blob.includes(token);
+}
+
+function escapeRegExp(s: string) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function topicPasses(relevance: number, tokens: string[]): boolean {
   if (!tokens.length) return true;
   if (tokens.length === 1) return relevance >= 1;
   if (tokens.length === 2) return relevance >= 0.5;
-  return relevance >= 0.34;
+  // Require at least ~half the tokens for multi-word topics
+  return relevance >= 0.45;
+}
+
+/** True if title/snippet pushes a conflicting subject. */
+export function rejectConflictingTopics(
+  title: string,
+  snippet: string,
+  tokens: string[]
+): boolean {
+  if (!tokens.length) return false;
+  const blob = `${title} ${snippet}`.toLowerCase();
+  for (const tok of tokens) {
+    const conflicts = TOPIC_CONFLICTS[tok.toLowerCase()];
+    if (!conflicts) continue;
+    for (const bad of conflicts) {
+      if (blob.includes(bad) && !tokens.some((t) => bad.includes(t.toLowerCase()))) {
+        // Allow if the conflict word is also an alias of our topic
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function langQueryBits(lang: StudyLanguage) {
@@ -261,10 +341,10 @@ function langQueryBits(lang: StudyLanguage) {
   }
   if (lang === "mix") {
     return {
-      suffix: "tutorial corso",
-      relevanceLanguage: "it",
-      regionCode: "IT",
-      hl: "it",
+      suffix: "tutorial course corso",
+      relevanceLanguage: "en",
+      regionCode: "US",
+      hl: "en",
     };
   }
   return {
@@ -286,6 +366,8 @@ export function scoreHit(
 
   // Hard gate: off-topic material must not survive
   if (!topicPasses(relevance, topicTokens)) return -1000;
+  if (rejectConflictingTopics(hit.title, hit.snippet, topicTokens)) return -1000;
+  if (JUNK_VIDEO.test(hit.title)) return -1000;
 
   let score = 20 + Math.round(relevance * 80);
 
@@ -322,6 +404,7 @@ export function scoreHit(
   if (hit.durationSeconds) {
     if (hit.durationSeconds < 90) score -= 25;
     if (hit.durationSeconds > 60 && hit.durationSeconds < 2400) score += 6;
+    if (hit.durationSeconds > 4 * 3600) score -= 8; // mega dumps less useful as single lessons
   }
 
   return score;
@@ -330,7 +413,8 @@ export function scoreHit(
 function scorePlaylist(
   pl: Omit<PlaylistHit, "episodes" | "score"> & { episodes?: PlaylistEpisode[] },
   lang: StudyLanguage,
-  topicTokens: string[]
+  topicTokens: string[],
+  preferredTeacher = ""
 ): number {
   const relevance =
     pl.topicRelevance ??
@@ -357,20 +441,54 @@ function scorePlaylist(
   if ((pl.itemCount || 0) >= 10) score += 8;
   if ((pl.episodes?.length || 0) >= 4) score += 15;
 
+  score += teacherMatchScore(pl.channelTitle, preferredTeacher) * 45;
+
+  // Episode coherence: reward playlists whose episodes stay on-topic
+  if (pl.episodes?.length) {
+    const epScores = pl.episodes.map((ep) =>
+      topicRelevanceScore(ep.title, "", topicTokens)
+    );
+    const avg = epScores.reduce((a, b) => a + b, 0) / epScores.length;
+    const onTopicShare =
+      epScores.filter((s) => topicPasses(s, topicTokens)).length /
+      epScores.length;
+    score += Math.round(avg * 25);
+    score += Math.round(onTopicShare * 20);
+    if (onTopicShare < 0.5) score -= 40;
+  }
+
   return score;
+}
+
+/** 0–1 how well a channel/teacher name matches the user preference. */
+export function teacherMatchScore(
+  channelTitle: string | null | undefined,
+  preferredTeacher: string
+): number {
+  const pref = preferredTeacher.trim().toLowerCase();
+  if (!pref || !channelTitle?.trim()) return 0;
+  const ch = channelTitle.trim().toLowerCase();
+  if (ch === pref) return 1;
+  if (ch.includes(pref) || pref.includes(ch)) return 0.85;
+  const prefParts = pref.split(/\s+/).filter((p) => p.length > 2);
+  if (!prefParts.length) return 0;
+  const hits = prefParts.filter((p) => ch.includes(p)).length;
+  return hits / prefParts.length;
 }
 
 /** Main entry — used by plan generation. */
 export async function gatherResearch(
   rawTopic: string,
-  lang: StudyLanguage = "it"
+  lang: StudyLanguage = "it",
+  opts?: { preferredTeacher?: string }
 ): Promise<ResearchBundle> {
   const { topic, topicCore, topicTokens } = extractTopicCore(rawTopic);
+  const preferredTeacher = opts?.preferredTeacher?.trim() || "";
 
   const [web, videos, playlists] = await Promise.all([
     searchWeb(topicCore, lang, topicTokens),
-    searchYouTubeVideos(topicCore, lang, topicTokens),
-    searchYouTubePlaylists(topicCore, lang, topicTokens),
+    searchYouTubeVideos(topicCore, lang, topicTokens, preferredTeacher),
+    searchYouTubePlaylists(topicCore, lang, topicTokens, preferredTeacher),
   ]);
 
   // Expand top playlists into ordered episodes
@@ -391,7 +509,7 @@ export async function gatherResearch(
         };
         return {
           ...scored,
-          score: scorePlaylist(scored, lang, topicTokens),
+          score: scorePlaylist(scored, lang, topicTokens, preferredTeacher),
         };
       })
     );
@@ -400,22 +518,43 @@ export async function gatherResearch(
       .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   }
 
+  // Soft-boost videos matching preferred teacher/channel
+  let rankedVideos = videos;
+  if (preferredTeacher) {
+    rankedVideos = [...videos].sort((a, b) => {
+      const am = teacherMatchScore(a.channelTitle, preferredTeacher);
+      const bm = teacherMatchScore(b.channelTitle, preferredTeacher);
+      if (bm !== am) return bm - am;
+      return (b.score ?? 0) - (a.score ?? 0);
+    });
+  }
+
   const bestPlaylist = expanded[0];
+  const coherence =
+    bestPlaylist && bestPlaylist.episodes.length
+      ? bestPlaylist.episodes.filter(
+          (ep) =>
+            topicRelevanceScore(ep.title, "", topicTokens) >= 0.2 ||
+            /^(parte|part|lezione|lesson|ep\.?|#?\d+)\b/i.test(ep.title)
+        ).length / bestPlaylist.episodes.length
+      : 0;
+
   const playlistStrong =
     bestPlaylist &&
-    (bestPlaylist.score ?? 0) >= 80 &&
+    (bestPlaylist.score ?? 0) >= 70 &&
     bestPlaylist.episodes.length >= 4 &&
+    coherence >= 0.55 &&
     (bestPlaylist.topicRelevance ?? 0) >=
-      (topicTokens.length <= 1 ? 1 : 0.5);
+      (topicTokens.length <= 1 ? 1 : 0.45);
 
   let strategy: ResearchBundle["strategy"] = "web_only";
   if (playlistStrong) strategy = "playlist";
-  else if (videos.length && expanded.length) strategy = "mixed";
-  else if (videos.length) strategy = "videos";
+  else if (rankedVideos.length && expanded.length) strategy = "mixed";
+  else if (rankedVideos.length) strategy = "videos";
   else if (expanded.length) strategy = "playlist";
 
   // If playlist wins, also expose episodes as ordered video hits for consumers
-  let finalVideos = videos;
+  let finalVideos = rankedVideos;
   if (strategy === "playlist" && bestPlaylist) {
     const fromPl: SearchHit[] = bestPlaylist.episodes.map((ep) => ({
       title: ep.title,
@@ -432,7 +571,7 @@ export async function gatherResearch(
       playlistPosition: ep.position,
       score: 90 - ep.position, // preserve order
     }));
-    finalVideos = dedupeHits([...fromPl, ...videos]).slice(0, 16);
+    finalVideos = dedupeHits([...fromPl, ...rankedVideos]).slice(0, 16);
   }
 
   return {
@@ -508,7 +647,8 @@ export async function searchYouTube(
 async function searchYouTubeVideos(
   topicCore: string,
   lang: StudyLanguage,
-  topicTokens: string[]
+  topicTokens: string[],
+  preferredTeacher = ""
 ): Promise<SearchHit[]> {
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) return []; // never invent IDs
@@ -529,8 +669,22 @@ async function searchYouTubeVideos(
           ]
         : [`${topicCore} tutorial`, `${topicCore} corso`, `${topicCore} course`];
 
+  if (preferredTeacher) {
+    queries.unshift(
+      `${topicCore} ${preferredTeacher}`,
+      `${preferredTeacher} ${topicCore} ${lang === "it" ? "corso" : "course"}`
+    );
+  }
+
+  // For mix: also search the other language
+  if (lang === "mix") {
+    queries.push(`${topicCore} corso completo`, `${topicCore} full course`);
+  }
+
   const batches = await Promise.all(
-    queries.slice(0, 3).map((q) => ytSearch(q, "video", lang, key))
+    queries.slice(0, preferredTeacher ? 5 : lang === "mix" ? 4 : 3).map((q) =>
+      ytSearch(q, "video", lang, key)
+    )
   );
   const merged = dedupeHits(batches.flat());
   const enriched = await enrichYouTubeMetadata(merged, key);
@@ -538,10 +692,11 @@ async function searchYouTubeVideos(
   const withTopic = enriched.map((h) => ({
     ...h,
     topicRelevance: topicRelevanceScore(h.title, h.snippet, topicTokens),
+    score:
+      (h.score ?? 0) +
+      teacherMatchScore(h.channelTitle, preferredTeacher) * 40,
   }));
 
-  // Soft language preference: keep topic matches first; only drop confirmed wrong-audio
-  // when we still have enough on-topic alternatives.
   const onTopic = withTopic.filter((h) =>
     topicPasses(h.topicRelevance ?? 0, topicTokens)
   );
@@ -552,7 +707,8 @@ async function searchYouTubeVideos(
 async function searchYouTubePlaylists(
   topicCore: string,
   lang: StudyLanguage,
-  topicTokens: string[]
+  topicTokens: string[],
+  preferredTeacher = ""
 ): Promise<PlaylistHit[]> {
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) return [];
@@ -570,8 +726,17 @@ async function searchYouTubePlaylists(
           `${topicCore} tutorial series`,
         ];
 
+  if (preferredTeacher) {
+    queries.unshift(
+      `${preferredTeacher} ${topicCore} playlist`,
+      `${topicCore} ${preferredTeacher} corso`
+    );
+  }
+
   const batches = await Promise.all(
-    queries.slice(0, 2).map((q) => ytSearchPlaylists(q, lang, key))
+    queries.slice(0, preferredTeacher ? 3 : 2).map((q) =>
+      ytSearchPlaylists(q, lang, key)
+    )
   );
 
   const seen = new Set<string>();
@@ -585,7 +750,12 @@ async function searchYouTubePlaylists(
       ...pl,
       topicRelevance: topicRel,
       languageHint: inferLanguageFromText(pl.title, pl.snippet),
-      score: scorePlaylist({ ...pl, topicRelevance: topicRel }, lang, topicTokens),
+      score: scorePlaylist(
+        { ...pl, topicRelevance: topicRel },
+        lang,
+        topicTokens,
+        preferredTeacher
+      ),
       episodes: [],
     });
   }
@@ -759,12 +929,19 @@ async function fetchPlaylistEpisodes(
 
   // Enrich durations + audio language
   const enriched = await enrichEpisodeMetadata(raw, key);
-  // Keep playlist order; only drop clearly off-topic outliers if tokens exist
   return enriched
     .filter((ep) => {
+      if (JUNK_VIDEO.test(ep.title)) return false;
+      if (ep.durationSeconds != null && ep.durationSeconds < 75) return false;
       if (!opts.topicTokens.length) return true;
-      // Within a matching playlist, keep order — don't over-filter episodes
-      return true;
+      const rel = topicRelevanceScore(ep.title, "", opts.topicTokens);
+      // Keep intro/setup episodes even if weakly titled, if not conflicting
+      if (rejectConflictingTopics(ep.title, "", opts.topicTokens)) return false;
+      if (rel >= 0.2) return true;
+      // Allow numbered parts of a course series without topic words in every title
+      if (/^(parte|part|lezione|lesson|ep\.?|episodio|#?\d+)\b/i.test(ep.title))
+        return true;
+      return false;
     })
     .sort((a, b) => a.position - b.position)
     .slice(0, opts.max);
@@ -893,8 +1070,18 @@ function preferLanguage(hits: SearchHit[], lang: StudyLanguage): SearchHit[] {
 
   const matching = hits.filter((h) => {
     const audio = normalizeLangCode(h.defaultAudioLanguage);
-    if (lang === "it") return audio !== "en";
-    if (lang === "en") return audio !== "it";
+    const text =
+      h.languageHint || inferLanguageFromText(h.title, h.snippet);
+    if (lang === "it") {
+      if (audio === "en") return false;
+      if (audio === "it" || text === "it") return true;
+      return text !== "en"; // keep unknown
+    }
+    if (lang === "en") {
+      if (audio === "it") return false;
+      if (audio === "en" || text === "en") return true;
+      return text !== "it";
+    }
     return true;
   });
 

@@ -411,3 +411,80 @@ export const lessonNotes = pgTable(
   },
   (t) => [uniqueIndex("lesson_notes_user_lesson_idx").on(t.userId, t.lessonId)]
 );
+
+/** TipTap JSON document body. */
+export type StudyDocContent = {
+  type: "doc";
+  content?: import("@tiptap/core").JSONContent[];
+};
+
+/** Personal Docs workspace folders. */
+export const studyDocFolders = pgTable("study_doc_folders", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  parentId: uuid("parent_id"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/** Standalone study documents (TipTap), optionally linked to a lesson. */
+export const studyDocs = pgTable("study_docs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: uuid("owner_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  folderId: uuid("folder_id").references(() => studyDocFolders.id, {
+    onDelete: "set null",
+  }),
+  title: text("title").notNull().default("Documento senza titolo"),
+  content: jsonb("content")
+    .$type<StudyDocContent>()
+    .notNull()
+    .default({ type: "doc", content: [{ type: "paragraph" }] }),
+  /** Base64-encoded Yjs update for collab rooms (nullable until first sync). */
+  yjsState: text("yjs_state"),
+  plainPreview: text("plain_preview"),
+  sourceLessonId: uuid("source_lesson_id").references(() => lessons.id, {
+    onDelete: "set null",
+  }),
+  sourceEnrollmentId: uuid("source_enrollment_id").references(
+    () => enrollments.id,
+    { onDelete: "set null" }
+  ),
+  shareSlug: text("share_slug").unique(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/** Collaborators on a study doc (Apprendimy users only). */
+export const studyDocShares = pgTable(
+  "study_doc_shares",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    docId: uuid("doc_id")
+      .notNull()
+      .references(() => studyDocs.id, { onDelete: "cascade" }),
+    sharedWithUserId: uuid("shared_with_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** view | edit */
+    role: text("role").notNull().default("edit"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("study_doc_shares_unique").on(t.docId, t.sharedWithUserId),
+  ]
+);

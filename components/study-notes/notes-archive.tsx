@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ChevronDown,
   Download,
@@ -30,6 +31,36 @@ export type NoteListItem = {
 };
 
 type DownloadFormat = "pdf" | "docx" | "html" | "txt";
+
+function OpenInDocsButton({ lessonId }: { lessonId: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => {
+        if (busy) return;
+        setBusy(true);
+        void (async () => {
+          try {
+            const res = await fetch(`/api/docs/from-lesson/${lessonId}`, {
+              method: "POST",
+            });
+            const json = await res.json();
+            if (!res.ok || !json.docId) throw new Error(json.error || "Errore");
+            router.push(`/docs/${json.docId}`);
+          } catch {
+            setBusy(false);
+          }
+        })();
+      }}
+    >
+      {busy ? <Loader2 size={15} className="auth-spinner" /> : <ExternalLink size={15} />}
+      Docs
+    </button>
+  );
+}
 
 const DOWNLOAD_FORMATS: {
   id: DownloadFormat;
@@ -325,6 +356,7 @@ export function NotesArchive({
                     <Pencil size={15} />
                     Modifica
                   </Link>
+                  <OpenInDocsButton lessonId={item.lessonId} />
                   <NoteDownloadMenu
                     item={item}
                     busy={busyId === item.lessonId}

@@ -24,6 +24,7 @@ export const config = {
     "/settings/:path*",
     "/explore/:path*",
     "/dispensa/:path*",
+    "/docs/:path*",
     "/login",
     "/signup",
   ],
