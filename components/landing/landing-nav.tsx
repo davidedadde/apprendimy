@@ -38,8 +38,6 @@ const FOOTER = {
   company: [
     { href: "/legal/contatti", label: "Contatti" },
     { href: `mailto:${LEGAL.supportEmail}`, label: "Supporto" },
-    { href: `mailto:${LEGAL.privacyEmail}`, label: "Privacy email" },
-    { href: `mailto:${LEGAL.legalEmail}`, label: "Legale" },
   ],
 } as const;
 

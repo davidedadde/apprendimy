@@ -6,10 +6,10 @@ export const LEGAL = {
   projectOf: "Dadde",
   productUrl: process.env.NEXT_PUBLIC_APP_URL
     ? appBaseUrl()
-    : "https://apprendimy.com",
-  supportEmail: "ciao@apprendimy.com",
-  privacyEmail: "privacy@apprendimy.com",
-  legalEmail: "legal@apprendimy.com",
+    : "https://apprendimy.vercel.app",
+  supportEmail: "yoodadde@gmail.com",
+  privacyEmail: "yoodadde@gmail.com",
+  legalEmail: "yoodadde@gmail.com",
   lastUpdated: "21 dicembre 2026",
   lastUpdatedIso: "2026-12-21",
 } as const;
