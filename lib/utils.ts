@@ -16,3 +16,19 @@ export function appBaseUrl(): string {
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
 }
+
+/** Where to go after login. Only paths of this site are accepted. */
+export function safeNextPath(
+  next: string | null | undefined,
+  fallback = "/dashboard"
+): string {
+  if (!next?.startsWith("/")) return fallback;
+  try {
+    const base = "http://localhost";
+    const url = new URL(next, base);
+    const path = url.pathname + url.search + url.hash;
+    return url.origin === base && !path.startsWith("//") ? path : fallback;
+  } catch {
+    return fallback;
+  }
+}
