@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { redirect, notFound } from "next/navigation";
 import { auth, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";

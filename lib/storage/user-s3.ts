@@ -1,3 +1,5 @@
+import { Agent as HttpAgent } from "node:http";
+import { Agent as HttpsAgent } from "node:https";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -12,6 +14,7 @@ import { eq } from "drizzle-orm";
 import { decryptSecret, encryptSecret, maskKey } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
+import { assertPublicUrl, publicLookup } from "@/lib/net/safe-fetch";
 
 export type UserStorageConfig = {
   provider: "r2" | "s3" | "other";
@@ -169,11 +172,19 @@ export async function clearUserStorageConfig(userId: string) {
     .where(eq(users.id, userId));
 }
 
+/** The endpoint is user supplied: never let it reach the private network. */
+const storageAgents = {
+  httpAgent: new HttpAgent({ keepAlive: true, lookup: publicLookup }),
+  httpsAgent: new HttpsAgent({ keepAlive: true, lookup: publicLookup }),
+};
+
 export function createUserS3Client(config: UserStorageConfig) {
+  assertPublicUrl(config.endpoint);
   return new S3Client({
     region: config.region || "auto",
     endpoint: config.endpoint,
     forcePathStyle: true,
+    requestHandler: storageAgents,
     credentials: {
       accessKeyId: config.accessKeyId,
       secretAccessKey: config.secretAccessKey,

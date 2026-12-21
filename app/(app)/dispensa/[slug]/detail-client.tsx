@@ -10,10 +10,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { openTutor } from "@/components/use-tutor-page-context";
-import {
-  DISPENSA_KIND_LABEL,
-  type DispensaItem,
-} from "@/lib/dispensa";
+import type { DispensaItem } from "@/lib/dispensa";
 import { DispensaKindBadge } from "../dispensa-client";
 
 export function DispensaDetailClient({
