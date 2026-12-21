@@ -105,6 +105,13 @@ Two parts of Apprendimy are designed to be used in other projects:
 | [`@apprendimy/byok`](packages/byok) | Encrypts user API keys, with key rotation and per-user binding |
 | [`@apprendimy/study-planner`](packages/study-planner) | Builds study plans from verified videos, with any language model |
 
+Both are on npm: [`@apprendimy/byok`](https://www.npmjs.com/package/@apprendimy/byok) and
+[`@apprendimy/study-planner`](https://www.npmjs.com/package/@apprendimy/study-planner).
+
+```bash
+npm install @apprendimy/byok @apprendimy/study-planner
+```
+
 The [`dadde-ui`](skills/dadde-ui/SKILL.md) skill teaches coding agents the design
 system used by the app.
 
@@ -205,7 +212,6 @@ same `AUTH_SECRET` as the app. Without it, documents are still saved automatical
 
 **Next**
 
-- [ ] First npm release of `@apprendimy/byok` and `@apprendimy/study-planner`
 - [ ] Automated tests for the app
 
 **Later**
