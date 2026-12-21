@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
     "docx",
     "pptxgenjs",
     "unpdf",
+    "undici",
   ],
   images: {
     formats: ["image/avif", "image/webp"],

@@ -8,6 +8,7 @@ import {
   isLikelyDirectMediaUrl,
   resolveMediaDownloadUrl,
 } from "@/lib/media/resolve-url";
+import { safeFetch } from "@/lib/net/safe-fetch";
 
 /** Absolute cap on downloaded source media (before audio extract). */
 export const MAX_DOWNLOAD_BYTES = 500 * 1024 * 1024;
@@ -34,7 +35,7 @@ export type DownloadedMedia = {
   finalUrl: string;
 };
 
-export function browserHeaders(sourceUrl: string): HeadersInit {
+export function browserHeaders(sourceUrl: string): Record<string, string> {
   let referer: string | undefined;
   try {
     const u = new URL(sourceUrl);
@@ -148,9 +149,8 @@ export async function downloadMediaToTemp(
 
     let res: Response;
     try {
-      res = await fetch(url, {
+      res = await safeFetch(url, {
         headers: browserHeaders(url),
-        redirect: "follow",
         signal: controller.signal,
       });
     } catch (e) {

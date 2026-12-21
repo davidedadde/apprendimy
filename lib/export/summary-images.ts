@@ -1,4 +1,5 @@
 import { generateWithFallback } from "@/lib/ai/prompts";
+import { safeFetch } from "@/lib/net/safe-fetch";
 
 export type PlannedImage = {
   afterHeading: string;
@@ -181,10 +182,7 @@ async function downloadImage(
   url: string
 ): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
   try {
-    const res = await fetch(url, {
-      headers: { Accept: "image/*" },
-      redirect: "follow",
-    });
+    const res = await safeFetch(url, { headers: { Accept: "image/*" } });
     if (!res.ok) return null;
     const mimeType = (res.headers.get("content-type") || "image/jpeg")
       .split(";")[0]
