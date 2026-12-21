@@ -26,7 +26,7 @@ export async function GET(
     const upstream = await fetch(item.pdfUrl, {
       headers: {
         "User-Agent":
-          "Mozilla/5.0 (compatible; ApprendimyDispensa/1.0; +https://apprendimy.com)",
+          "Mozilla/5.0 (compatible; ApprendimyDispensa/1.0; +https://apprendimy.vercel.app)",
         Accept: "application/pdf,*/*",
       },
       redirect: "follow",
