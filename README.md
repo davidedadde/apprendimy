@@ -71,7 +71,7 @@ results. When a model reaches its rate limit, requests move to the next one.
 | Layer | Technology |
 |---|---|
 | Web app and API | [Next.js 15](https://nextjs.org) App Router, React 19, TypeScript |
-| Styling | Tailwind CSS 4, [DADDE UI System](UI%20Rules/DADDE_UI_SYSTEM.md) |
+| Styling | Tailwind CSS 4, [DADDE UI System](skills/dadde-ui/SKILL.md) |
 | Database | [Neon](https://neon.tech) Postgres with [Drizzle ORM](https://orm.drizzle.team) |
 | Authentication | [Auth.js](https://authjs.dev) with email and password |
 | AI | [Vercel AI SDK](https://ai-sdk.dev) with models hosted on [Groq](https://groq.com) |
@@ -82,16 +82,31 @@ results. When a model reaches its rate limit, requests move to the next one.
 app/                 Pages and API routes
 components/          React components
 lib/
-  ai/                Models, prompts, research and usage tracking
+  ai/                Models, prompts and usage tracking
   db/                Drizzle schema and client
   export/            PDF, DOCX and PPTX generation
   media/             Media download, audio extraction and transcription
   net/               Safe requests to user-supplied URLs
   storage/           User-owned S3 storage
   youtube/           Captions and lesson artifacts
-  crypto.ts          Encryption of user credentials
+  study-planner.ts   Study planner configuration
+  user-secrets.ts    Encrypted user credentials
 neon/functions/      Optional real-time collaboration server
+packages/            Libraries that also work outside the app
+skills/              Agent skills
 ```
+
+## Packages
+
+Two parts of Apprendimy are designed to be used in other projects:
+
+| Package | Description |
+|---|---|
+| [`@apprendimy/byok`](packages/byok) | Encrypts user API keys, with key rotation and per-user binding |
+| [`@apprendimy/study-planner`](packages/study-planner) | Builds study plans from verified videos, with any language model |
+
+The [`dadde-ui`](skills/dadde-ui/SKILL.md) skill teaches coding agents the design
+system used by the app.
 
 ## Getting started
 
@@ -146,6 +161,7 @@ neon/functions/      Optional real-time collaboration server
 | `DATABASE_URL` | Yes | Neon Postgres connection string |
 | `AUTH_SECRET` | Yes | Signs sessions and collaboration tokens |
 | `APP_ENCRYPTION_KEY` | Yes | Encrypts user credentials. See [SECURITY.md](SECURITY.md#app_encryption_key) |
+| `APP_ENCRYPTION_KEY_PREVIOUS` | Optional | Old encryption key, only while rotating |
 | `AUTH_URL` | Production | Public URL of the app, including `https://` |
 | `NEXT_PUBLIC_APP_URL` | Production | Public URL used in links and metadata |
 | `GROQ_API_KEY` | Recommended | Study plans, tutor, quizzes, summaries and transcription |
@@ -169,6 +185,8 @@ neon/functions/      Optional real-time collaboration server
 | `npm start` | Serve the production build |
 | `npm run lint` | Run ESLint |
 | `npx tsc --noEmit` | Check types |
+| `npm test` | Test the packages |
+| `npm run build:packages` | Build the packages |
 | `npm run db:push` | Apply the Drizzle schema to the database |
 | `npm run db:studio` | Open Drizzle Studio |
 
@@ -187,9 +205,8 @@ same `AUTH_SECRET` as the app. Without it, documents are still saved automatical
 
 **Next**
 
-- [ ] `@apprendimy/byok`: encryption for user API keys, with key rotation
-- [ ] `@apprendimy/study-planner`: the research and planning engine as a library
-- [ ] Automated tests
+- [ ] First npm release of `@apprendimy/byok` and `@apprendimy/study-planner`
+- [ ] Automated tests for the app
 
 **Later**
 
