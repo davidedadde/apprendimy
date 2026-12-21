@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, type-check and build
+    name: Lint, type-check, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -29,4 +29,6 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build:packages
       - run: npm run build

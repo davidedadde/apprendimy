@@ -14,6 +14,7 @@ Closes #
 
 - [ ] `npm run lint` passes
 - [ ] `npx tsc --noEmit` passes
+- [ ] `npm test` passes
 - [ ] `npm run build` passes
 - [ ] Commits follow [Conventional Commits](https://www.conventionalcommits.org/)
 - [ ] No keys, tokens or personal data are included
