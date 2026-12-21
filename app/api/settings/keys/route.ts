@@ -1,9 +1,11 @@
-import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { encryptSecret, maskKey, decryptSecret } from "@/lib/crypto";
-import { db } from "@/lib/db";
-import { users } from "@/lib/db/schema";
+import { encryptionReady, maskKey } from "@/lib/crypto";
+import {
+  deleteUserSecret,
+  getUserSecret,
+  setUserSecret,
+} from "@/lib/user-secrets";
 
 export async function GET() {
   const user = await requireUser();
@@ -11,48 +13,22 @@ export async function GET() {
     return NextResponse.json({ error: "Non autenticato" }, { status: 401 });
   }
 
-  try {
-    const [profile] = await db
-      .select({ encryptedApiKeys: users.encryptedApiKeys })
-      .from(users)
-      .where(eq(users.id, user.id))
-      .limit(1);
-
-    const keys = profile?.encryptedApiKeys || {};
-    let openaiMasked: string | null = null;
-
-    if (keys.openai) {
-      try {
-        openaiMasked = maskKey(decryptSecret(keys.openai));
-      } catch {
-        openaiMasked = "•••• (ricollega la chiave)";
-      }
-    }
-
-    // Drop legacy Gemini keys from the profile payload (no longer supported).
-    if (keys.gemini) {
-      const next = { ...keys };
-      delete next.gemini;
-      await db
-        .update(users)
-        .set({ encryptedApiKeys: next, updatedAt: new Date() })
-        .where(eq(users.id, user.id));
-    }
-
-    return NextResponse.json({
-      openaiMasked,
-      encryptionReady: true,
-    });
-  } catch (e) {
+  if (!encryptionReady()) {
     return NextResponse.json({
       openaiMasked: null,
       encryptionReady: false,
-      error:
-        e instanceof Error
-          ? e.message
-          : "Cifratura non disponibile. Controlla APP_ENCRYPTION_KEY.",
+      error: "Cifratura non disponibile. Controlla APP_ENCRYPTION_KEY.",
     });
   }
+
+  let openaiMasked: string | null;
+  try {
+    const key = await getUserSecret(user.id, "openai");
+    openaiMasked = key && maskKey(key);
+  } catch {
+    openaiMasked = "•••• (ricollega la chiave)";
+  }
+  return NextResponse.json({ openaiMasked, encryptionReady: true });
 }
 
 export async function POST(req: Request) {
@@ -72,60 +48,25 @@ export async function POST(req: Request) {
   }
 
   try {
-    const [profile] = await db
-      .select({ encryptedApiKeys: users.encryptedApiKeys })
-      .from(users)
-      .where(eq(users.id, user.id))
-      .limit(1);
-
-    const next = { ...(profile?.encryptedApiKeys || {}) };
-    delete next.gemini;
-    next.openai = encryptSecret(openaiKey);
-
-    await db
-      .update(users)
-      .set({ encryptedApiKeys: next, updatedAt: new Date() })
-      .where(eq(users.id, user.id));
-
+    await setUserSecret(user.id, "openai", openaiKey);
     return NextResponse.json({
       openaiMasked: maskKey(openaiKey),
     });
   } catch (e) {
+    console.error("[settings/keys] save failed", e);
     return NextResponse.json(
-      {
-        error:
-          e instanceof Error
-            ? e.message
-            : "Impossibile cifrare. Imposta APP_ENCRYPTION_KEY.",
-      },
+      { error: "Impossibile salvare la chiave. Controlla APP_ENCRYPTION_KEY." },
       { status: 500 }
     );
   }
 }
 
-export async function DELETE(req: Request) {
+export async function DELETE() {
   const user = await requireUser();
   if (!user) {
     return NextResponse.json({ error: "Non autenticato" }, { status: 401 });
   }
 
-  const { searchParams } = new URL(req.url);
-  const provider = searchParams.get("provider") || "openai";
-
-  const [profile] = await db
-    .select({ encryptedApiKeys: users.encryptedApiKeys })
-    .from(users)
-    .where(eq(users.id, user.id))
-    .limit(1);
-
-  const next = { ...(profile?.encryptedApiKeys || {}) };
-  if (provider === "openai") delete next.openai;
-  delete next.gemini;
-
-  await db
-    .update(users)
-    .set({ encryptedApiKeys: next, updatedAt: new Date() })
-    .where(eq(users.id, user.id));
-
+  await deleteUserSecret(user.id, "openai");
   return NextResponse.json({ ok: true });
 }

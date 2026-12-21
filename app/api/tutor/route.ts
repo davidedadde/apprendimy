@@ -2,10 +2,10 @@ import { and, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { generateWithFallback } from "@/lib/ai/prompts";
-import { searchYouTube } from "@/lib/ai/research";
 import { db } from "@/lib/db";
 import { tutorAttachments, tutorMessages, tutorThreads } from "@/lib/db/schema";
 import { rateLimit } from "@/lib/rate-limit";
+import { studyPlanner } from "@/lib/study-planner";
 import {
   formatAttachmentsForPrompt,
   TUTOR_ATTACH_MAX_PER_MESSAGE,
@@ -118,7 +118,7 @@ export async function POST(req: Request) {
     const query = [study.lessonTitle, study.courseTitle, lastUser.content]
       .filter(Boolean)
       .join(" ");
-    const hits = await searchYouTube(query, "mix");
+    const hits = await studyPlanner().searchVideos(query, "mix");
     videoHint = `\nVideo suggeriti (gratuiti):\n${hits
       .slice(0, 3)
       .map((h) => `- ${h.title}: ${h.url}`)
