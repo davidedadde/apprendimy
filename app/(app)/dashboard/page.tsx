@@ -1,4 +1,5 @@
 import { asc, desc, eq, inArray } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { StudioLibrary } from "@/components/studio-library";
 import { requireUser } from "@/lib/auth";
 import { pickCoverPreset, youtubeCover } from "@/lib/covers";
@@ -8,6 +9,7 @@ import { cleanCourseTitle } from "@/lib/titles";
 
 export default async function DashboardPage() {
   const user = await requireUser();
+  if (!user) redirect("/login");
 
   let failed = false;
   let rows: {
@@ -19,19 +21,17 @@ export default async function DashboardPage() {
   }[] = [];
 
   try {
-    rows = user
-      ? await db
-          .select({
-            id: enrollments.id,
-            title: enrollments.title,
-            summary: enrollments.summary,
-            coverUrl: enrollments.coverUrl,
-            createdAt: enrollments.createdAt,
-          })
-          .from(enrollments)
-          .where(eq(enrollments.userId, user.id))
-          .orderBy(desc(enrollments.createdAt))
-      : [];
+    rows = await db
+      .select({
+        id: enrollments.id,
+        title: enrollments.title,
+        summary: enrollments.summary,
+        coverUrl: enrollments.coverUrl,
+        createdAt: enrollments.createdAt,
+      })
+      .from(enrollments)
+      .where(eq(enrollments.userId, user.id))
+      .orderBy(desc(enrollments.createdAt));
   } catch (error) {
     console.error("[dashboard] query failed", error);
     rows = [];
