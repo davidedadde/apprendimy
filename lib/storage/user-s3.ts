@@ -10,11 +10,13 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { eq } from "drizzle-orm";
-import { decryptSecret, encryptSecret, maskKey } from "@/lib/crypto";
-import { db } from "@/lib/db";
-import { users } from "@/lib/db/schema";
+import { maskKey } from "@/lib/crypto";
 import { assertPublicUrl, publicLookup } from "@/lib/net/safe-fetch";
+import {
+  deleteUserSecret,
+  getUserSecret,
+  setUserSecret,
+} from "@/lib/user-secrets";
 
 export type UserStorageConfig = {
   provider: "r2" | "s3" | "other";
@@ -47,7 +49,6 @@ export type UserStoragePublic = {
   error: string | null;
 };
 
-const STORAGE_KEY = "s3";
 const DEFAULT_QUOTA_GB = 10;
 
 export function userStoragePrefix(userId: string) {
@@ -117,15 +118,10 @@ export function parseStorageInput(body: {
 export async function getUserStorageConfig(
   userId: string
 ): Promise<UserStorageConfig | null> {
-  const [row] = await db
-    .select({ encryptedApiKeys: users.encryptedApiKeys })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  const enc = row?.encryptedApiKeys?.[STORAGE_KEY];
-  if (!enc) return null;
   try {
-    const parsed = JSON.parse(decryptSecret(enc)) as UserStorageConfig;
+    const stored = await getUserSecret(userId, "s3");
+    if (!stored) return null;
+    const parsed = JSON.parse(stored) as UserStorageConfig;
     if (!parsed?.endpoint || !parsed?.bucket || !parsed?.accessKeyId) {
       return null;
     }
@@ -145,31 +141,11 @@ export async function saveUserStorageConfig(
   userId: string,
   config: UserStorageConfig
 ) {
-  const [row] = await db
-    .select({ encryptedApiKeys: users.encryptedApiKeys })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  const next = { ...(row?.encryptedApiKeys || {}) };
-  next[STORAGE_KEY] = encryptSecret(JSON.stringify(config));
-  await db
-    .update(users)
-    .set({ encryptedApiKeys: next, updatedAt: new Date() })
-    .where(eq(users.id, userId));
+  await setUserSecret(userId, "s3", JSON.stringify(config));
 }
 
 export async function clearUserStorageConfig(userId: string) {
-  const [row] = await db
-    .select({ encryptedApiKeys: users.encryptedApiKeys })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  const next = { ...(row?.encryptedApiKeys || {}) };
-  delete next[STORAGE_KEY];
-  await db
-    .update(users)
-    .set({ encryptedApiKeys: next, updatedAt: new Date() })
-    .where(eq(users.id, userId));
+  await deleteUserSecret(userId, "s3");
 }
 
 /** The endpoint is user supplied: never let it reach the private network. */

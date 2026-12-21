@@ -1,0 +1,47 @@
+{
+  "name": "@apprendimy/byok",
+  "version": "0.1.0",
+  "description": "Encrypt user-supplied API keys at rest, with key rotation and per-user binding.",
+  "keywords": [
+    "byok",
+    "bring-your-own-key",
+    "api-keys",
+    "encryption",
+    "aes-gcm",
+    "key-rotation",
+    "nextjs"
+  ],
+  "license": "MIT",
+  "author": "davidedadde",
+  "homepage": "https://github.com/davidedadde/apprendimy/tree/main/packages/byok#readme",
+  "bugs": "https://github.com/davidedadde/apprendimy/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davidedadde/apprendimy.git",
+    "directory": "packages/byok"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "test": "node --test \"test/*.test.ts\"",
+    "prepack": "npm run build"
+  }
+}

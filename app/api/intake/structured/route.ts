@@ -1,6 +1,6 @@
+import type { StudyLanguage } from "@apprendimy/study-planner";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import type { StudyLanguage } from "@/lib/ai/research";
 import { db } from "@/lib/db";
 import { studySessions } from "@/lib/db/schema";
 import { rateLimit } from "@/lib/rate-limit";

@@ -53,6 +53,8 @@ schema of whatever database `DATABASE_URL` points to.
    ```bash
    npm run lint
    npx tsc --noEmit
+   npm test
+   npm run build:packages
    npm run build
    ```
 
@@ -61,16 +63,19 @@ schema of whatever database `DATABASE_URL` points to.
 ### Guidelines
 
 - **TypeScript:** strict mode is on. Avoid `any` and `@ts-ignore`.
+- **Packages:** code in `packages/` cannot import from the app or read
+  environment variables. The app uses the source directly, so no build is needed
+  during development. Add tests for every change.
 - **Database:** `lib/db/schema.ts` is the source of truth. Describe schema
   changes in the pull request.
 - **Authorization:** API routes check the user and resource ownership
   themselves. The middleware does not protect them.
 - **Secrets:** never log, return or commit keys. Encrypt stored credentials with
-  `lib/crypto.ts`.
+  `lib/user-secrets.ts`.
 - **User-supplied URLs:** fetch them on the server only through
   `lib/net/safe-fetch.ts`.
 - **Environment variables:** add new ones to both `.env.example` and the README.
-- **Interface:** follow [DADDE UI System](UI%20Rules/DADDE_UI_SYSTEM.md). The
+- **Interface:** follow [DADDE UI System](skills/dadde-ui/SKILL.md). The
   interface is currently in Italian; code, commits and documentation are in
   English.
 

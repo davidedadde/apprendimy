@@ -1,0 +1,48 @@
+{
+  "name": "@apprendimy/study-planner",
+  "version": "0.1.0",
+  "description": "Turn a topic into study plans built from verified YouTube videos and free web resources, with any LLM.",
+  "keywords": [
+    "study-plan",
+    "curriculum",
+    "education",
+    "learning",
+    "youtube",
+    "ai",
+    "llm",
+    "agent"
+  ],
+  "license": "MIT",
+  "author": "davidedadde",
+  "homepage": "https://github.com/davidedadde/apprendimy/tree/main/packages/study-planner#readme",
+  "bugs": "https://github.com/davidedadde/apprendimy/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davidedadde/apprendimy.git",
+    "directory": "packages/study-planner"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "test": "node --test \"test/*.test.ts\"",
+    "prepack": "npm run build"
+  }
+}

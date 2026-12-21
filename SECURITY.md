@@ -35,7 +35,11 @@ Users can store two kinds of credentials: an OpenAI API key, used for media
 transcription, and S3-compatible storage credentials.
 
 - They are encrypted on the server with AES-256-GCM before being written to the
-  database, using a new random IV each time ([`lib/crypto.ts`](lib/crypto.ts)).
+  database, using a new random IV each time
+  ([`@apprendimy/byok`](packages/byok)).
+- Each value is bound to its user and purpose, so it cannot be moved to another
+  account. Values saved before this was introduced gain it when they are saved
+  again or rotated.
 - The API returns only a masked version of a stored key.
 - They must never be logged, sent to the client, or included in error messages.
 
@@ -49,11 +53,17 @@ and the database can decrypt every stored credential.
   rotating `AUTH_SECRET` would also make stored credentials unreadable.
 - Use a different value for each environment, and store it in your host's secret
   manager. Never commit it or prefix it with `NEXT_PUBLIC_`.
-- **Rotation is not automatic yet.** After changing it, existing credentials can
-  no longer be decrypted and users must enter them again.
 
-If you think the key has leaked, replace it, clear the stored credentials, and
-ask affected users to revoke their keys with the original provider.
+To rotate it:
+
+1. Move the current value to `APP_ENCRYPTION_KEY_PREVIOUS` and set a new
+   `APP_ENCRYPTION_KEY`.
+2. Deploy. Each credential is encrypted again the next time it is used.
+3. Remove `APP_ENCRYPTION_KEY_PREVIOUS` later. Users whose credentials were not
+   used in the meantime will have to enter them again.
+
+If you think the key has leaked, rotation is not enough: also ask affected users
+to revoke their keys with the original provider.
 
 ### Superadmin console
 

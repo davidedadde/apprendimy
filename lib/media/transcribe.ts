@@ -1,9 +1,5 @@
-import { eq } from "drizzle-orm";
 import { readFile, rm } from "fs/promises";
 import { dirname } from "path";
-import { db } from "@/lib/db";
-import { users } from "@/lib/db/schema";
-import { decryptSecret } from "@/lib/crypto";
 import { downloadMediaToTemp } from "@/lib/media/download";
 import {
   cleanupTempDir,
@@ -11,6 +7,7 @@ import {
   MAX_TRANSCRIBE_BYTES,
 } from "@/lib/media/extract-audio";
 import type { TranscriptCue } from "@/lib/types";
+import { getUserSecret } from "@/lib/user-secrets";
 
 export type MediaBlob = {
   bytes: Uint8Array;
@@ -20,18 +17,11 @@ export type MediaBlob = {
 };
 
 async function resolveOpenAiKey(userId: string): Promise<string | null> {
-  const [profile] = await db
-    .select({ encryptedApiKeys: users.encryptedApiKeys })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  const encrypted = profile?.encryptedApiKeys || {};
-  if (encrypted.openai) {
-    try {
-      return decryptSecret(encrypted.openai);
-    } catch {
-      /* fall through */
-    }
+  try {
+    const key = await getUserSecret(userId, "openai");
+    if (key) return key;
+  } catch {
+    /* fall through */
   }
   return process.env.OPENAI_API_KEY || null;
 }
