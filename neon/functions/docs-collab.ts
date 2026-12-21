@@ -4,7 +4,6 @@
  * Deploy via neon.ts `functions.docs-collab`.
  * Client: NEXT_PUBLIC_DOCS_COLLAB_URL = function wss origin.
  */
-// @ts-nocheck
 import { upgradeWebSocket } from "@neon/functions";
 import * as Y from "yjs";
 import * as syncProtocol from "y-protocols/sync";
@@ -30,12 +29,15 @@ function secretKey() {
   const raw =
     process.env.AUTH_SECRET ||
     process.env.APP_ENCRYPTION_KEY ||
-    "dev-docs-collab-secret";
+    "";
+  if (raw.length < 16) {
+    throw new Error("AUTH_SECRET is missing or shorter than 16 characters");
+  }
   return new TextEncoder().encode(raw);
 }
 
-async function verifyToken(token) {
-  const { payload } = await jwtVerify(token, secretKey());
+async function verifyToken(token, key) {
+  const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
   return payload;
 }
 
@@ -48,7 +50,7 @@ function broadcast(room, sender, data, excludeSender = true) {
   }
 }
 
-export default {
+const handler = {
   async fetch(request) {
     const url = new URL(request.url);
 
@@ -64,9 +66,17 @@ export default {
       return new Response("token required", { status: 401 });
     }
 
+    let key;
+    try {
+      key = secretKey();
+    } catch (e) {
+      console.error("[docs-collab] config", e);
+      return new Response("server misconfigured", { status: 500 });
+    }
+
     let claims;
     try {
-      claims = await verifyToken(token);
+      claims = await verifyToken(token, key);
     } catch {
       return new Response("invalid token", { status: 401 });
     }
@@ -75,6 +85,7 @@ export default {
       return new Response("invalid claims", { status: 401 });
     }
 
+    const canEdit = claims.canEdit === true;
     const roomName = `doc:${claims.docId}`;
     const room = getRoom(roomName);
     const { socket, response } = upgradeWebSocket(request);
@@ -109,6 +120,16 @@ export default {
         if (messageType === 0) {
           const encoder = encoding.createEncoder();
           encoding.writeVarUint(encoder, 0);
+          if (!canEdit) {
+            // Viewers may request the current state, never change it.
+            if (
+              decoding.readVarUint(decoder) === syncProtocol.messageYjsSyncStep1
+            ) {
+              syncProtocol.readSyncStep1(decoder, encoder, room.doc);
+              socket.send(encoding.toUint8Array(encoder));
+            }
+            return;
+          }
           const syncMessageType = syncProtocol.readSyncMessage(
             decoder,
             encoder,
@@ -159,3 +180,5 @@ export default {
     return response;
   },
 };
+
+export default handler;

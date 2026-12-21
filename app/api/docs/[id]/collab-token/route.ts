@@ -7,7 +7,10 @@ function secretKey() {
   const raw =
     process.env.AUTH_SECRET ||
     process.env.APP_ENCRYPTION_KEY ||
-    "dev-docs-collab-secret";
+    "";
+  if (raw.length < 16) {
+    throw new Error("AUTH_SECRET is missing or shorter than 16 characters");
+  }
   return new TextEncoder().encode(raw);
 }
 
