@@ -10,8 +10,8 @@ export const LEGAL = {
   supportEmail: "ciao@apprendimy.com",
   privacyEmail: "privacy@apprendimy.com",
   legalEmail: "legal@apprendimy.com",
-  lastUpdated: "25 settembre 2026",
-  lastUpdatedIso: "2026-09-25",
+  lastUpdated: "21 dicembre 2026",
+  lastUpdatedIso: "2026-12-21",
 } as const;
 
 export type LegalSlug =
@@ -272,13 +272,13 @@ export const LEGAL_PAGES: LegalPage[] = [
       {
         heading: "1. Diritti di Apprendimy",
         paragraphs: [
-          `Il marchio ${LEGAL.brand}, il design dell’interfaccia, il codice, i testi di prodotto e i materiali originali prodotti dal team sono protetti dal diritto d’autore e dalle normative applicabili. © ${new Date().getFullYear()} ${LEGAL.brand} · Progetto ${LEGAL.projectOf}.`,
+          `Il marchio ${LEGAL.brand}, il logo e i testi di prodotto sono protetti dalle normative applicabili. Il codice sorgente è open source, distribuito con licenza MIT su github.com/davidedadde/apprendimy. © ${new Date().getFullYear()} ${LEGAL.brand} · Progetto ${LEGAL.projectOf}.`,
         ],
       },
       {
         heading: "2. Uso consentito",
         paragraphs: [
-          "Puoi usare il servizio per scopi personali di studio. Non puoi copiare, rivendere, rifare engineering inverso del software oltre i limiti di legge, né usare il marchio in modo da generare confusione.",
+          "Puoi usare il servizio per scopi personali di studio. Puoi usare, modificare e distribuire il codice sorgente secondo la licenza MIT. La licenza non comprende il nome e il logo: non usarli in modo da generare confusione.",
         ],
       },
       {
