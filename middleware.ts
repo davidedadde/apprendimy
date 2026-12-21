@@ -4,14 +4,18 @@ import { authConfig } from "@/lib/auth.config";
 
 const { auth } = NextAuth(authConfig);
 
+/** Sends signed-out visitors to the login page, then back where they were. */
 export default auth((req) => {
-  if (req.nextUrl.pathname === "/sw.js") {
-    return new NextResponse(null, { status: 204 });
-  }
-  return NextResponse.next();
+  if (req.auth?.user) return NextResponse.next();
+  const login = new URL("/login", req.nextUrl);
+  login.searchParams.set("next", req.nextUrl.pathname + req.nextUrl.search);
+  return NextResponse.redirect(login);
 });
 
-/** Page routes that need session / authorized() — APIs auth in-handler. */
+/**
+ * Pages that need an account. /explore and /dispensa are public.
+ * API routes check the user themselves.
+ */
 export const config = {
   matcher: [
     "/dashboard/:path*",
@@ -22,10 +26,6 @@ export const config = {
     "/practice/:path*",
     "/tutor/:path*",
     "/settings/:path*",
-    "/explore/:path*",
-    "/dispensa/:path*",
     "/docs/:path*",
-    "/login",
-    "/signup",
   ],
 };

@@ -7,11 +7,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import { PasswordField } from "@/components/auth/password-field";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { safeNextPath } from "@/lib/utils";
 
 export default function LoginClient() {
   const router = useRouter();
   const search = useSearchParams();
-  const next = search.get("next") || "/dashboard";
+  const next = safeNextPath(search.get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);

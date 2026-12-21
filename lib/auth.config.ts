@@ -7,32 +7,6 @@ export const authConfig = {
   },
   providers: [],
   callbacks: {
-    authorized({ auth, request }) {
-      const path = request.nextUrl.pathname;
-      // Superadmin area uses its own cookie auth — never require studio session
-      if (path.startsWith("/superadmin") || path.startsWith("/api/superadmin")) {
-        return true;
-      }
-      const isLoggedIn = !!auth?.user;
-      const isProtected =
-        path.startsWith("/onboarding") ||
-        path.startsWith("/plans") ||
-        path.startsWith("/study") ||
-        path.startsWith("/watch") ||
-        path.startsWith("/practice") ||
-        path.startsWith("/tutor") ||
-        path.startsWith("/settings") ||
-        path.startsWith("/dashboard") ||
-        path.startsWith("/explore") ||
-        path.startsWith("/dispensa") ||
-        path.startsWith("/docs");
-
-      if (isProtected) return isLoggedIn;
-      if (isLoggedIn && (path === "/login" || path === "/signup")) {
-        return Response.redirect(new URL("/dashboard", request.nextUrl));
-      }
-      return true;
-    },
     async jwt({ token, user }) {
       if (user) {
         token.sub = user.id;
